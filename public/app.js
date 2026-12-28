@@ -30,11 +30,59 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
-function goHome() {
-  if (busy) return;
+// ---------- Back / forward (two-finger swipe, browser buttons) ----------
+// Each screen change adds a step to the browser's history, so a trackpad swipe
+// (or the browser's own back/forward buttons) moves between screens.
+let here = { screen: 'pick', step: 0 };
+history.replaceState(here, '');
+
+// Swiping back on the start screen shouldn't leave the site mid-party.
+// A "wall" entry sits behind the start screen; hitting it bounces you back.
+// (Added on the first tap, because browsers ignore history added without one.)
+let walled = false;
+function buildWall() {
+  if (walled || here.step !== 0) return;
+  walled = true;
+  history.replaceState({ wall: true }, '');
+  history.pushState(here, '');
+}
+['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, buildWall, { once: true, capture: true }));
+let lastResult = null; // so swiping forward can bring the result back
+
+function addStep(screen) {
+  here = { screen, step: here.step + 1 };
+  history.pushState(here, '');
+}
+
+window.addEventListener('popstate', (e) => {
+  if (!e.state) return;
+  if (e.state.wall) {               // tried to swipe past the start screen
+    history.pushState(here, '');
+    return;
+  }
+  if (busy) {                       // mid-countdown: stay put
+    history.pushState(here, '');
+    return;
+  }
+  here = e.state;
+  if (here.screen === 'booth' && current) startBooth(current, true);
+  else if (here.screen === 'result' && lastResult) {
+    const r = lastResult;
+    showResult(r.blob, r.id, r.fresh, r.video, true);
+  } else showHome();
+});
+
+function showHome() {
   stopCamera();
   show('pick');
   renderGallery();
+}
+
+// Back button: rewind the history to the start screen (the swipe handler draws it)
+function goHome() {
+  if (busy) return;
+  if (here.step > 0) history.go(-here.step);
+  else showHome();
 }
 
 // ---------- Timer setting ----------
@@ -366,10 +414,11 @@ function stopCamera() {
   stream = null;
 }
 
-async function startBooth(t) {
+async function startBooth(t, fromHistory = false) {
   current = t;
   shots = [];
   recording = null;
+  if (!fromHistory) addStep('booth');
   show('booth');
   setPreviewShape(0);
   renderStrip();
@@ -527,7 +576,10 @@ async function makeResult() {
 }
 
 // fresh = just taken, so play the printing animation
-function showResult(blob, id, fresh, video) {
+function showResult(blob, id, fresh, video, fromHistory = false) {
+  lastResult = { blob, id, fresh, video };
+  if (!fromHistory) addStep('result');
+  const animate = fresh && !fromHistory; // only print once, not every time you swipe back to it
   resultBlob = blob;
   videoBlob = video || null;
   $('saveVideo').hidden = !videoBlob;
@@ -547,7 +599,7 @@ function showResult(blob, id, fresh, video) {
     collect.classList.add('ready');
   };
 
-  if (fresh) {
+  if (animate) {
     collect.classList.add('hiding');
     out.onload = () => {
       void printer.offsetWidth;
@@ -590,6 +642,7 @@ function saveFile(file) {
 $('deletePhoto').onclick = async () => {
   if (!confirm('Delete this photo?')) return;
   await dbDelete('photos', viewingId);
+  lastResult = null;
   goHome();
 };
 
@@ -610,7 +663,10 @@ if (fsSupported) {
 }
 
 // ---------- Navigation ----------
-$('retake').onclick = () => startBooth(current);
+$('retake').onclick = () => {
+  if (here.step > 0 && history.length > 1) history.back(); // the camera is the step before
+  else startBooth(current);
+};
 $('backTop').onclick = goHome;
 
 // ---------- Tiny IndexedDB helper (templates + photos, stored on this device) ----------

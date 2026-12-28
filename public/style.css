@@ -87,8 +87,8 @@ h2 {
 .title { position: relative; display: inline-block; }
 .eyebrow {
   position: absolute;
-  left: -1.1em;
-  top: -1.35em;
+  left: -1.4em;
+  top: -1.5em;
   z-index: 1;
   font-family: var(--hand);
   font-size: clamp(1rem, 2.2vw, 1.5rem);
