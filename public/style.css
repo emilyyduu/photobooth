@@ -577,9 +577,15 @@ h2 {
 
 /* Laptops and landscape tablets: the camera page fills the whole screen */
 @media (min-width: 861px) and (orientation: landscape) {
-  .nav { height: 54px; padding-top: 0; padding-bottom: 0; align-content: center; }
+  /* Bigger top bar so the timer and filter are easy to see from a distance */
+  .nav { height: 80px; padding-top: 0; padding-bottom: 0; align-content: center; gap: 10px 48px; }
+  .opt { gap: 12px; }
+  .opt span { font-size: 1rem; margin-right: 6px; }
+  .pill.nav-pill { padding: 11px 24px; font-size: 1rem; }
+  .fs-btn { top: 22px; right: 18px; padding: 9px 18px; font-size: 0.8rem; }
   #booth.active {
-    height: calc(100dvh - 54px);   /* everything below the top bar */
+    height: calc(100dvh - 80px);   /* everything below the top bar */
+    min-height: 0;
     padding: 20px 28px 22px;
   }
   .booth-layout {
@@ -609,8 +615,12 @@ h2 {
   }
   .count { font-size: clamp(6rem, 30cqh, 16rem); -webkit-text-stroke-width: 4px; }
 
+  /* Strip hugs its photos and sits level with the camera, instead of stretching */
   .strip {
     width: clamp(160px, 15vw, 260px);
+    align-self: center;
+    height: auto;
+    max-height: 100%;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--coral) transparent;
@@ -619,7 +629,7 @@ h2 {
   .booth-main .pill { padding: 15px 38px; font-size: 0.9rem; }
 
   /* Result: show the printed photo bigger too */
-  #result.active { min-height: calc(100dvh - 54px); justify-content: center; }
+  #result.active { min-height: 100dvh; justify-content: center; }
   .printer { width: min(92vw, 520px); }
   .output { max-height: 62dvh; }
 }
