@@ -60,3 +60,19 @@ At the top of `app.js`:
 - `COUNTDOWN_SECONDS`: seconds before each photo
 - `MIRROR`: flip photos like a mirror
 - `OUTPUT_TYPE`: `image/jpeg` (smaller) or `image/png`
+
+## Naming templates
+
+Tap the pencil on a template card to rename it. That name is saved on that device only.
+
+To give a template a name on every device, write it in `public/templates/templates.json`:
+
+```json
+[
+  { "file": "2.png", "name": "Pastel scallops" },
+  { "file": "3.png", "name": "Four square" },
+  "4.png"
+]
+```
+
+Plain file names still work too.

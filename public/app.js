@@ -53,6 +53,62 @@ document.querySelectorAll('[data-timer]').forEach((b) => {
 });
 renderTimer();
 
+// ---------- Filter setting (Colour / B&W) ----------
+let filter = 'color';
+try { filter = localStorage.getItem('filter') === 'bw' ? 'bw' : 'color'; } catch (e) {}
+
+function renderFilter() {
+  document.querySelectorAll('[data-filter]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.filter === filter);
+  });
+  // Live preview and the strip thumbnails go grey straight away (CSS),
+  // the final photo is converted properly in makeResult
+  $('booth').classList.toggle('bw', filter === 'bw');
+}
+document.querySelectorAll('[data-filter]').forEach((b) => {
+  b.onclick = () => {
+    filter = b.dataset.filter;
+    try { localStorage.setItem('filter', filter); } catch (e) {}
+    renderFilter();
+  };
+});
+renderFilter();
+
+// Turns a canvas black and white, with a little extra contrast.
+// Done by hand because Safari doesn't support canvas filters.
+function toBlackAndWhite(src) {
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  const CONTRAST = 1.1;
+  for (let i = 0; i < d.length; i += 4) {
+    const grey = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    const v = (grey - 128) * CONTRAST + 128;
+    d[i] = d[i + 1] = d[i + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// ---------- Template names ----------
+// Renames are saved on this device. To name a built-in template for every device,
+// use {"file": "2.png", "name": "Pink scallops"} in templates/templates.json.
+let customNames = {};
+try { customNames = JSON.parse(localStorage.getItem('templateNames')) || {}; } catch (e) {}
+
+function saveName(t, name) {
+  name = name.trim();
+  if (!name || name === t.defaultName) delete customNames[t.id];
+  else customNames[t.id] = name;
+  t.name = customNames[t.id] || t.defaultName;
+  try { localStorage.setItem('templateNames', JSON.stringify(customNames)); } catch (e) {}
+}
+
+
 // ---------- Loading templates ----------
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -69,9 +125,11 @@ async function loadTemplates() {
   // Built-in templates: listed in templates/templates.json
   try {
     const list = await (await fetch('templates/templates.json', { cache: 'no-cache' })).json();
-    for (const file of list) {
+    for (const entry of list) {
+      const file = typeof entry === 'string' ? entry : entry.file;
+      const defaultName = (typeof entry === 'object' && entry.name) || prettyName(file);
       const img = await loadImage('templates/' + file);
-      templates.push({ id: file, name: prettyName(file), img, slots: detectSlots(img), uploaded: false });
+      templates.push(makeTemplate(file, defaultName, img, false));
     }
   } catch (e) {
     console.warn('Could not load built-in templates', e);
@@ -80,15 +138,40 @@ async function loadTemplates() {
   // Templates uploaded on this device
   for (const rec of await dbAll('templates')) {
     const img = await loadImage(URL.createObjectURL(rec.blob));
-    templates.push({ id: rec.id, name: rec.name, img, slots: detectSlots(img), uploaded: true });
+    templates.push(makeTemplate(rec.id, rec.name, img, true));
   }
 
   renderGrid();
 }
 
+function makeTemplate(id, defaultName, img, uploaded) {
+  const slots = detectSlots(img);
+  return {
+    id, img, slots, uploaded, defaultName,
+    name: customNames[id] || defaultName,
+    preview: makePreview(img, slots),
+  };
+}
+
+// Card thumbnail: the template with its photo gaps shaded in,
+// so you can see where the photos go (and light templates don't disappear)
+function makePreview(img, slots) {
+  const scale = Math.min(1, 700 / img.naturalHeight);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * scale);
+  c.height = Math.round(img.naturalHeight * scale);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c3cde6';
+  slots.forEach((s) => ctx.fillRect(s.x * scale, s.y * scale, s.w * scale, s.h * scale));
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+}
+
 function prettyName(file) {
   return file.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
 }
+
+const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 
 function renderGrid() {
   const grid = $('grid');
@@ -96,25 +179,62 @@ function renderGrid() {
   for (const t of templates) {
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<img alt=""><span></span>`;
-    card.querySelector('img').src = t.img.src;
-    card.querySelector('span').textContent = t.name;
-    card.onclick = () => startBooth(t);
+    card.innerHTML = `
+      <div class="card-stage"><img alt=""></div>
+      <div class="card-name">
+        <span></span>
+        <button class="rename" aria-label="Rename template">${PENCIL}</button>
+      </div>`;
+    card.querySelector('img').src = t.preview;
+    const label = card.querySelector('span');
+    label.textContent = t.name;
+    card.onclick = (e) => {
+      if (e.target.closest('.card-name input, .rename, .remove')) return;
+      startBooth(t);
+    };
+    card.querySelector('.rename').onclick = () => editName(t, card);
 
     if (t.uploaded) {
       const x = document.createElement('button');
       x.className = 'remove';
-      x.textContent = '×';
+      x.setAttribute('aria-label', 'Remove template');
       x.onclick = async (e) => {
         e.stopPropagation();
         if (!confirm(`Remove "${t.name}" from this device?`)) return;
         await dbDelete('templates', t.id);
+        delete customNames[t.id];
         loadTemplates();
       };
       card.appendChild(x);
     }
     grid.appendChild(card);
   }
+}
+
+// Swap the name for a text box. Enter or tapping away saves, Esc cancels.
+function editName(t, card) {
+  const row = card.querySelector('.card-name');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = t.name;
+  input.maxLength = 40;
+  input.setAttribute('aria-label', 'Template name');
+  row.replaceChildren(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    if (save) saveName(t, input.value);
+    renderGrid();
+  };
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') finish(true);
+    if (e.key === 'Escape') finish(false);
+  };
+  input.onblur = () => finish(true);
 }
 
 // ---------- Gallery of past photos ----------
@@ -317,7 +437,11 @@ async function takeShot(i) {
   markActive(i);
   $('status').textContent = `${i + 1} / ${current.slots.length}`;
   for (let n = countdownSeconds; n > 0; n--) {
-    $('count').textContent = n;
+    const count = $('count');
+    count.textContent = n;
+    count.classList.remove('tick');
+    void count.offsetWidth; // replay the bounce for each number
+    count.classList.add('tick');
     await wait(1000);
   }
   $('count').textContent = '';
@@ -389,7 +513,7 @@ async function makeResult() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, c.width, c.height);
-  slots.forEach((s, i) => drawCover(ctx, shots[i], s));
+  slots.forEach((s, i) => drawCover(ctx, filter === 'bw' ? toBlackAndWhite(shots[i]) : shots[i], s));
   ctx.drawImage(img, 0, 0);
 
   const blob = await new Promise((r) => c.toBlob(r, OUTPUT_TYPE, OUTPUT_QUALITY));
