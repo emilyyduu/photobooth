@@ -222,6 +222,8 @@ function prettyName(file) {
 
 const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 
+const BIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function renderGrid() {
   const grid = $('grid');
   grid.innerHTML = '';
@@ -232,21 +234,24 @@ function renderGrid() {
       <div class="card-stage"><img alt=""></div>
       <div class="card-name">
         <span></span>
-        <button class="rename" aria-label="Rename template">${PENCIL}</button>
+        <button class="rename" title="Rename template" aria-label="Rename template">${PENCIL}</button>
       </div>`;
     card.querySelector('img').src = t.preview;
     const label = card.querySelector('span');
     label.textContent = t.name;
     card.onclick = (e) => {
-      if (e.target.closest('.card-name input, .rename, .remove')) return;
+      if (e.target.closest('.card-name input, .rename, .trash')) return;
       startBooth(t);
     };
     card.querySelector('.rename').onclick = () => editName(t, card);
 
+    // Templates added on this device get a bin button next to the pencil
     if (t.uploaded) {
       const x = document.createElement('button');
-      x.className = 'remove';
-      x.setAttribute('aria-label', 'Remove template');
+      x.className = 'trash';
+      x.title = 'Delete template';
+      x.setAttribute('aria-label', 'Delete template');
+      x.innerHTML = BIN;
       x.onclick = async (e) => {
         e.stopPropagation();
         if (!confirm(`Remove "${t.name}" from this device?`)) return;
@@ -254,7 +259,7 @@ function renderGrid() {
         delete customNames[t.id];
         loadTemplates();
       };
-      card.appendChild(x);
+      card.querySelector('.card-name').appendChild(x);
     }
     grid.appendChild(card);
   }
@@ -285,6 +290,18 @@ function editName(t, card) {
   };
   input.onblur = () => finish(true);
 }
+
+// Scrolling up/down with a mouse wheel moves the template and photo rows sideways
+function wheelSideways(el) {
+  el.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;    // already sideways (trackpad)
+    if (el.scrollWidth <= el.clientWidth) return;             // nothing to scroll
+    el.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }, { passive: false });
+}
+wheelSideways($('grid'));
+wheelSideways($('gallery'));
 
 // ---------- Gallery of past photos ----------
 async function renderGallery() {

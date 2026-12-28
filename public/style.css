@@ -371,7 +371,8 @@ h2 {
   -webkit-user-select: text;
   user-select: text;
 }
-.rename {
+.card-name span { flex: 1; min-width: 0; }
+.rename, .trash {
   flex-shrink: 0;
   width: 30px; height: 30px;
   display: grid; place-items: center;
@@ -382,8 +383,10 @@ h2 {
   color: var(--periwinkle);
   cursor: pointer;
 }
-.rename svg { width: 16px; height: 16px; }
+.rename svg, .trash svg { width: 17px; height: 17px; }
 .rename:hover { background: #fff; color: var(--periwinkle-dark); }
+.trash { color: var(--coral); }
+.trash:hover { background: var(--blush); }
 
 /* Slim scrollbars for the sideways rows */
 .grid, .gallery { scrollbar-width: thin; scrollbar-color: var(--periwinkle) transparent; }
@@ -559,8 +562,11 @@ h2 {
     padding: 6px 4px 14px;   /* room for the hover lift */
     scroll-snap-type: x proximity;
   }
-  .card { flex: 1 1 0; min-width: 150px; max-width: 280px; scroll-snap-align: start; }
-  .card-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 30dvh; }
+  /* Cards keep one size; once they don't fit, the row scrolls sideways */
+  .home { --stage-h: clamp(150px, 30dvh, 320px); }
+  .card { flex: 0 0 auto; width: calc(var(--stage-h) * 0.8 + 24px); scroll-snap-align: start; }
+  .card-stage { width: 100%; height: var(--stage-h); aspect-ratio: auto; }
+  .grid, .gallery { overscroll-behavior-x: contain; }  /* scrolling a row won't trigger swipe-back */
 
   /* Photos take whatever space is left under the templates */
   #gallery-section:not([hidden]) { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
@@ -582,7 +588,7 @@ h2 {
   .how-to h2 { font-size: 1.6rem; margin-bottom: 10px; }
   .instructions { gap: 9px; }
   .instructions li { font-size: 0.92rem; }
-  .card-stage { max-height: 22dvh; }
+  .home { --stage-h: clamp(140px, 22dvh, 260px); }
   .hero { padding: 50px 20px calc(16px + var(--stripe) / 2); }
   h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); }
   .home { padding-top: 16px; }
