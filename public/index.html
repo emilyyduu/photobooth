@@ -7,10 +7,11 @@
   <meta name="theme-color" content="#7b8fbb">
   <title>Photobooth</title>
   <!-- ?v= forces browsers to load the new file after an update. Bump the number each time. -->
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
+  <button id="backTop" class="back-btn" hidden>&larr; Back</button>
   <button id="fullscreen" class="fs-btn" aria-label="Toggle full screen" hidden>Full screen</button>
 
   <nav class="nav" id="nav" hidden>
@@ -89,7 +90,7 @@
         </div>
         <p id="status" class="status"></p>
         <div class="row">
-          <button id="backFromBooth" class="pill">Back</button>
+          <button id="backFromBooth" class="pill green">Back</button>
           <button id="retakeAll" class="pill" hidden>Redo all</button>
           <button id="shoot" class="pill pink">Start</button>
           <button id="print" class="pill pink" hidden>Print</button>
@@ -115,12 +116,12 @@
     <button id="save" class="pill pink collect">Collect the photo!</button>
     <button id="saveVideo" class="pill" hidden>Save video</button>
     <div class="row">
-      <button id="backFromResult" class="pill">Back</button>
-      <button id="retake" class="pill">Retake</button>
-      <button id="deletePhoto" class="pill">Delete</button>
+      <button id="backFromResult" class="pill green">Back</button>
+      <button id="retake" class="pill green">Retake</button>
+      <button id="deletePhoto" class="pill green">Delete</button>
     </div>
   </section>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

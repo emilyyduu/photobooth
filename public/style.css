@@ -146,6 +146,25 @@ h2 {
 .fs-btn:hover { background: var(--mint); border-color: var(--green); }
 .fs-btn[hidden] { display: none; }
 
+/* Back button: top-left corner on every page except the start screen */
+.back-btn {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 50;
+  padding: 6px 14px;
+  font: 700 0.72rem var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  background: var(--mint);
+  border: var(--border) solid var(--green);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.back-btn:disabled { opacity: 0.5; }
+.back-btn[hidden] { display: none; }
+
 /* ---------- Top bar ---------- */
 .nav[hidden] { display: none; }
 .nav {
@@ -583,30 +602,30 @@ h2 {
   .opt span { font-size: 1rem; margin-right: 6px; }
   .pill.nav-pill { padding: 11px 24px; font-size: 1rem; }
   .fs-btn { top: 22px; right: 18px; padding: 9px 18px; font-size: 0.8rem; }
+  .back-btn { top: 20px; left: 18px; padding: 10px 20px; font-size: 0.85rem; }
   #booth.active {
     height: calc(100dvh - 80px);   /* everything below the top bar */
     min-height: 0;
     padding: 20px 28px 22px;
   }
+  /* Camera + strip are centred as one group, so the space on each side is equal */
   .booth-layout {
+    --strip-w: clamp(160px, 15vw, 260px);
+    --gap: 32px;
+    --controls: 130px;   /* room for the message + buttons under the camera */
     height: 100%;
     max-width: none;
-    align-items: stretch;
-    gap: 28px;
-  }
-  .booth-main { min-height: 0; gap: 14px; }
-  /* The camera grows as big as the space allows, keeping the slot's shape */
-  .frame-wrap {
-    flex: 1;
-    min-height: 0;
-    width: 100%;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
+    gap: var(--gap);
     container-type: size;
   }
+  .booth-main { flex: none; min-height: 0; gap: 14px; }
+  /* The camera grows as big as the space allows, keeping the slot's shape */
   .frame {
-    width: min(100cqw - 12px, (100cqh - 12px) * var(--ar, 1.333));
+    width: min(100cqw - var(--strip-w) - var(--gap) - 16px,
+               (100cqh - var(--controls)) * var(--ar, 1.333));
     max-width: none;
     max-height: none;
     border-width: 4px;
@@ -615,10 +634,9 @@ h2 {
   }
   .count { font-size: clamp(6rem, 30cqh, 16rem); -webkit-text-stroke-width: 4px; }
 
-  /* Strip hugs its photos and sits level with the camera, instead of stretching */
+  /* Strip hugs its photos and sits level with the camera */
   .strip {
-    width: clamp(160px, 15vw, 260px);
-    align-self: center;
+    width: var(--strip-w);
     height: auto;
     max-height: 100%;
     overflow-y: auto;
@@ -751,6 +769,11 @@ h2 {
   color: var(--coral);
   background: var(--blush);
   border-color: var(--coral);
+}
+.pill.green {
+  color: var(--green-dark);
+  background: var(--mint);
+  border-color: var(--green);
 }
 .pill:disabled { opacity: 0.5; }
 .pill[hidden] { display: none; }
