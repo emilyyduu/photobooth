@@ -11,6 +11,15 @@
   font-style: normal;
   font-display: swap;
 }
+/* "emily's": Just Breathe (KineticPlasma Fonts, free under the SIL Open Font License).
+   Put the file in public/fonts/ named justbreathe.otf or justbreathe.ttf */
+@font-face {
+  font-family: "Just Breathe";
+  src: url("fonts/justbreathe.woff2") format("woff2"),
+       url("fonts/justbreathe.otf") format("opentype"),
+       url("fonts/justbreathe.ttf") format("truetype");
+  font-display: swap;
+}
 
 * { box-sizing: border-box; margin: 0; }
 
@@ -28,6 +37,7 @@
   --green-dark: #4f8a67;
 
   --heading: "Oskon", Georgia, serif;
+  --hand: "Just Breathe", "Bradley Hand", "Segoe Print", cursive;
   --body: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
 
   --radius: 20px;
@@ -80,9 +90,10 @@ h2 {
   left: -1.1em;
   top: -1.35em;
   z-index: 1;
-  font-family: var(--heading);
-  font-size: clamp(1.3rem, 3.2vw, 2.1rem);
+  font-family: var(--hand);
+  font-size: clamp(1.4rem, 3.4vw, 2.3rem);
   line-height: 1;
+  white-space: nowrap;
   color: var(--periwinkle-dark);
   background: var(--ice);
   border: var(--border) solid var(--periwinkle);
@@ -102,16 +113,18 @@ h2 {
   position: absolute;
   fill: var(--ice);
   stroke: var(--periwinkle);
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linejoin: round;
   pointer-events: none;
+  transform-origin: 50% 54%;
 }
-.star-big   { width: clamp(64px, 9vw, 120px); left: 7%;  top: 22%; animation: float 7s ease-in-out infinite; }
-.star-small { width: clamp(36px, 5vw, 64px);  right: 9%; top: 18%; animation: float 6s ease-in-out -2s infinite; fill: var(--blush); stroke: var(--coral); }
-.star-tiny  { width: clamp(22px, 3vw, 38px);  right: 16%; top: 58%; animation: float 5s ease-in-out -1s infinite; }
+.star-big   { width: clamp(64px, 9vw, 120px); left: 7%;  top: 22%; animation: float 14s linear infinite; }
+.star-small { width: clamp(36px, 5vw, 64px);  right: 9%; top: 18%; animation: float 11s linear -3s infinite reverse; fill: var(--blush); stroke: var(--coral); }
+.star-tiny  { width: clamp(22px, 3vw, 38px);  right: 16%; top: 58%; animation: float 9s linear -1s infinite; }
 @keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(14deg); }
+  0%   { transform: translateY(0) rotate(0deg); }
+  50%  { transform: translateY(-8px) rotate(180deg); }
+  100% { transform: translateY(0) rotate(360deg); }
 }
 
 /* ---------- Full screen button ---------- */
@@ -210,7 +223,7 @@ h2 {
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
-  max-width: 1320px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: 40px 32px max(56px, env(safe-area-inset-bottom));
 }
@@ -352,6 +365,11 @@ h2 {
 }
 .rename svg { width: 16px; height: 16px; }
 .rename:hover { background: #fff; color: var(--periwinkle-dark); }
+
+/* Slim scrollbars for the sideways rows */
+.grid, .gallery { scrollbar-width: thin; scrollbar-color: var(--periwinkle) transparent; }
+.grid::-webkit-scrollbar, .gallery::-webkit-scrollbar { height: 6px; }
+.grid::-webkit-scrollbar-thumb, .gallery::-webkit-scrollbar-thumb { background: var(--periwinkle); border-radius: 3px; }
 
 /* ---------- Gallery ---------- */
 .gallery {
@@ -522,24 +540,88 @@ h2 {
     padding: 6px 4px 14px;   /* room for the hover lift */
     scroll-snap-type: x proximity;
   }
-  .card { flex: 0 0 auto; scroll-snap-align: start; }
-  .card-stage { height: clamp(150px, 30dvh, 320px); aspect-ratio: 4 / 5; width: auto; }
-  .card-name { max-width: calc(clamp(150px, 30dvh, 320px) * 0.8); }
+  .card { flex: 1 1 0; min-width: 150px; max-width: 280px; scroll-snap-align: start; }
+  .card-stage { width: 100%; aspect-ratio: 4 / 5; max-height: 30dvh; }
 
-  .gallery { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 12px; }
-  .gallery img { height: clamp(100px, 16dvh, 180px); }
+  /* Photos take whatever space is left under the templates */
+  #gallery-section:not([hidden]) { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
+  .gallery {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    align-items: stretch;
+    padding: 4px 4px 12px;
+  }
+  .gallery img { height: 100%; max-height: 420px; }
+  .content { display: flex; }
+  .content > .block:first-child { flex: none; }
 }
 @media (min-width: 861px) and (orientation: landscape) and (max-height: 860px) {
   .how-to { padding: 18px 20px 16px; }
   .how-to h2 { font-size: 1.6rem; margin-bottom: 10px; }
   .instructions { gap: 9px; }
   .instructions li { font-size: 0.92rem; }
-  .card-stage { height: 26dvh; }
-  .card-name { max-width: calc(26dvh * 0.8); }
-  .gallery img { height: 14dvh; }
+  .card-stage { max-height: 22dvh; }
+  .hero { padding: 50px 20px calc(16px + var(--stripe) / 2); }
+  h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); }
+  .home { padding-top: 16px; }
+  .content { gap: 10px; }
+  .block-head { margin-bottom: 8px; }
+  .block-head h2 { font-size: 2.2rem; }
 }
 @media (max-width: 600px) {
   .star-big { left: 3%; top: auto; bottom: 30%; width: 44px; }
+}
+
+/* Laptops and landscape tablets: the camera page fills the whole screen */
+@media (min-width: 861px) and (orientation: landscape) {
+  .nav { height: 54px; padding-top: 0; padding-bottom: 0; align-content: center; }
+  #booth.active {
+    height: calc(100dvh - 54px);   /* everything below the top bar */
+    padding: 20px 28px 22px;
+  }
+  .booth-layout {
+    height: 100%;
+    max-width: none;
+    align-items: stretch;
+    gap: 28px;
+  }
+  .booth-main { min-height: 0; gap: 14px; }
+  /* The camera grows as big as the space allows, keeping the slot's shape */
+  .frame-wrap {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+  }
+  .frame {
+    width: min(100cqw - 12px, (100cqh - 12px) * var(--ar, 1.333));
+    max-width: none;
+    max-height: none;
+    border-width: 4px;
+    border-radius: 32px;
+    box-shadow: 10px 10px 0 var(--yellow);
+  }
+  .count { font-size: clamp(6rem, 30cqh, 16rem); -webkit-text-stroke-width: 4px; }
+
+  .strip {
+    width: clamp(160px, 15vw, 260px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--coral) transparent;
+  }
+  .status { font-size: 1.05rem; }
+  .booth-main .pill { padding: 15px 38px; font-size: 0.9rem; }
+
+  /* Result: show the printed photo bigger too */
+  #result.active { min-height: calc(100dvh - 54px); justify-content: center; }
+  .printer { width: min(92vw, 520px); }
+  .output { max-height: 62dvh; }
 }
 
 /* ---------- Result: the printer ---------- */

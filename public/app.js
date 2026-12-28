@@ -398,6 +398,7 @@ function setPhase(phase) {
 function setPreviewShape(i) {
   const s = current.slots[i];
   $('frame').style.aspectRatio = `${s.w} / ${s.h}`;
+  $('frame').style.setProperty('--ar', s.w / s.h); // used to fill the screen on laptops
 }
 
 // The side strip: one numbered placeholder per slot, filled in as you go
