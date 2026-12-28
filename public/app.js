@@ -389,7 +389,7 @@ function setPhase(phase) {
   $('shoot').hidden = phase === 'review';
   $('print').hidden = phase !== 'review';
   $('retakeAll').hidden = phase !== 'review';
-  [$('shoot'), $('print'), $('retakeAll'), $('backFromBooth'), $('backTop')].forEach((b) => (b.disabled = shooting));
+  [$('shoot'), $('print'), $('retakeAll'), $('backTop')].forEach((b) => (b.disabled = shooting));
   $('strip').classList.toggle('reviewing', phase === 'review');
   if (phase === 'ready') $('status').textContent = '';
   if (phase === 'review') $('status').textContent = 'Tap a photo to retake it';
@@ -611,8 +611,6 @@ if (fsSupported) {
 
 // ---------- Navigation ----------
 $('retake').onclick = () => startBooth(current);
-$('backFromBooth').onclick = goHome;
-$('backFromResult').onclick = goHome;
 $('backTop').onclick = goHome;
 
 // ---------- Tiny IndexedDB helper (templates + photos, stored on this device) ----------

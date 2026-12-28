@@ -91,7 +91,7 @@ h2 {
   top: -1.35em;
   z-index: 1;
   font-family: var(--hand);
-  font-size: clamp(1.4rem, 3.4vw, 2.3rem);
+  font-size: clamp(1rem, 2.2vw, 1.5rem);
   line-height: 1;
   white-space: nowrap;
   color: var(--periwinkle-dark);
